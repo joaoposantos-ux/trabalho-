@@ -2,31 +2,33 @@
 #include <stdlib.h>
 #include <string.h>
 
-// --- 1. DEFINIÇÃO DA ESTRUTURA (STRUCT) ---
-// Atende ao requisito: Pelo menos 3 campos de tipos diferentes
+//--------------------------------------
+// ESTRUTURA DO PRODUTO
+//--------------------------------------
 typedef struct {
-    char titulo[50];  // Tipo char[]
-    int ano;          // Tipo int
-    float nota;       // Tipo float (0.0 a 10.0)
-} Filme;
+    char nome[50];
+    int codigo;
+    float preco;
+} Produto;
 
-// --- PROTÓTIPOS DAS FUNÇÕES ---
-// Atende ao requisito: Modularização
+//--------------------------------------
+// PROTÓTIPOS
+//--------------------------------------
 void limpaBuffer();
-void ler_string(char *buffer, int tamanho);
-int tamanho(FILE *arq);
-void cadastrar(FILE *arq);
-void consultar(FILE *arq);
+void ler_string(char *str, int tamanho);
+int tamanho(FILE *arquivo);
+void cadastrar(FILE *arquivo);
+void consultar(FILE *arquivo);
 
-// --- FUNÇÃO PRINCIPAL (MAIN) ---
+//--------------------------------------
+// FUNÇÃO PRINCIPAL
+//--------------------------------------
 int main() {
-    // Atende ao requisito: Abrir/Criar arquivo binário na main
-    FILE *arq = fopen("filmes.dat", "r+b"); // Tenta abrir para leitura/escrita
+    FILE *arquivo = fopen("produtos.dat", "r+b");
 
-    // Se o arquivo não existir, cria um novo (w+b)
-    if (arq == NULL) {
-        arq = fopen("filmes.dat", "w+b");
-        if (arq == NULL) {
+    if (arquivo == NULL) {
+        arquivo = fopen("produtos.dat", "w+b");
+        if (arquivo == NULL) {
             printf("Erro ao criar o arquivo!\n");
             return 1;
         }
@@ -35,121 +37,109 @@ int main() {
     int opcao;
 
     do {
-        printf("\n=== GERENCIADOR DE COLECAO DE FILMES ===\n");
-        printf("1. Cadastrar Novo Filme\n");
-        printf("2. Consultar Filme (por indice)\n");
-        printf("3. Ver Quantidade de Registros\n");
-        printf("0. Sair\n");
+        printf("\n---- GERENCIADOR DE ESTOQUE ----\n");
+        printf("1 - Cadastrar Produto\n");
+        printf("2 - Consultar Produto por índice\n");
+        printf("3 - Quantidade total de registros\n");
+        printf("0 - Sair\n");
         printf("Escolha: ");
         scanf("%d", &opcao);
-        limpaBuffer(); // Limpa o enter deixado pelo scanf
+        limpaBuffer();
 
         switch (opcao) {
-            case 1:
-                cadastrar(arq);
-                break;
-            case 2:
-                consultar(arq);
-                break;
-            case 3:
-                printf("Total de filmes cadastrados: %d\n", tamanho(arq));
-                break;
-            case 0:
-                printf("Salvando e encerrando...\n");
-                break;
-            default:
-                printf("Opcao invalida!\n");
+        case 1:
+            cadastrar(arquivo);
+            break;
+        case 2:
+            consultar(arquivo);
+            break;
+        case 3:
+            printf("Total de registros: %d\n", tamanho(arquivo));
+            break;
+        case 0:
+            printf("Saindo...\n");
+            break;
+        default:
+            printf("Opção inválida!\n");
         }
 
     } while (opcao != 0);
 
-    // Fechar o arquivo ao sair
-    fclose(arq);
+    fclose(arquivo);
     return 0;
 }
 
-// --- IMPLEMENTAÇÃO DAS FUNÇÕES ---
-
-// Atende ao requisito: Padronização de Nomenclatura
+//--------------------------------------
+// LIMPA BUFFER
+//--------------------------------------
 void limpaBuffer() {
     int c;
-    while ((c = getchar()) != '\n' && c != EOF);
+    while ((c = getchar()) != '\n' && c != EOF) {}
 }
 
-// Atende ao Requisito Bônus: Leitura segura com fgets e strcspn
-void ler_string(char *buffer, int tamanho) {
-    if (fgets(buffer, tamanho, stdin) != NULL) {
-        // Remove o \n do final da string, se existir
-        buffer[strcspn(buffer, "\n")] = '\0';
-    } else {
-        limpaBuffer(); // Limpa se houver erro
-    }
+//--------------------------------------
+// LEITURA SEGURA DE STRING (COM BÔNUS)
+//--------------------------------------
+void ler_string(char *str, int tamanho) {
+    fgets(str, tamanho, stdin);
+    str[strcspn(str, "\n")] = '\0'; // remove \n
 }
 
-// Atende ao requisito: Calcular número total de registros
-int tamanho(FILE *arq) {
-    fseek(arq, 0, SEEK_END); // Vai para o final do arquivo
-    long bytes = ftell(arq); // Pega a posição em bytes
-    // Divide o total de bytes pelo tamanho de uma struct para saber quantos registros existem
-    return (int)(bytes / sizeof(Filme)); 
+//--------------------------------------
+// RETORNA QUANTIDADE DE REGISTROS
+//--------------------------------------
+int tamanho(FILE *arquivo) {
+    fseek(arquivo, 0, SEEK_END);
+    long bytes = ftell(arquivo);
+    return bytes / sizeof(Produto);
 }
 
-// Atende ao requisito: Cadastrar usando fseek(END) e fwrite
-void cadastrar(FILE *arq) {
-    Filme f;
+//--------------------------------------
+// CADASTRAR PRODUTO
+//--------------------------------------
+void cadastrar(FILE *arquivo) {
+    Produto p;
 
-    printf("\n--- NOVO CADASTRO ---\n");
-    
-    printf("Titulo do Filme: ");
-    ler_string(f.titulo, 50); // Usa a função segura
+    printf("Nome do Produto: ");
+    ler_string(p.nome, 50);
 
-    printf("Ano de Lancamento: ");
-    scanf("%d", &f.ano);
+    printf("Código do Produto: ");
+    scanf("%d", &p.codigo);
     limpaBuffer();
 
-    printf("Nota (0-10): ");
-    scanf("%f", &f.nota);
+    printf("Preço do Produto: ");
+    scanf("%f", &p.preco);
     limpaBuffer();
 
-    // Posiciona no final para gravar
-    fseek(arq, 0, SEEK_END);
-    // Escreve a struct no arquivo
-    fwrite(&f, sizeof(Filme), 1, arq);
+    fseek(arquivo, 0, SEEK_END);
+    fwrite(&p, sizeof(Produto), 1, arquivo);
 
-    printf(">> Filme cadastrado com sucesso! (Indice: %d)\n", tamanho(arq) - 1);
+    printf("Produto cadastrado com sucesso!\n");
 }
 
-// Atende ao requisito: Consultar por índice usando fseek(SET) e fread
-void consultar(FILE *arq) {
+//--------------------------------------
+// CONSULTAR PRODUTO
+//--------------------------------------
+void consultar(FILE *arquivo) {
     int indice;
-    int total = tamanho(arq);
+    Produto p;
 
-    if (total == 0) {
-        printf(">> Arquivo vazio. Cadastre algo primeiro.\n");
-        return;
-    }
-
-    printf("\n--- CONSULTA POR INDICE ---\n");
-    printf("Digite o indice (0 a %d): ", total - 1);
+    printf("Informe o índice do produto: ");
     scanf("%d", &indice);
     limpaBuffer();
 
-    // Validação do índice
+    int total = tamanho(arquivo);
+
     if (indice < 0 || indice >= total) {
-        printf(">> Erro: Indice invalido!\n");
+        printf("Índice inválido! Total de registros: %d\n", total);
         return;
     }
 
-    Filme f;
-    // Pula para a posição exata do registro desejado
-    // Se cada struct tem 100 bytes e queremos o índice 2, pulamos 200 bytes.
-    fseek(arq, indice * sizeof(Filme), SEEK_SET);
-    
-    // Lê os dados do disco para a memória RAM
-    fread(&f, sizeof(Filme), 1, arq);
+    fseek(arquivo, indice * sizeof(Produto), SEEK_SET);
+    fread(&p, sizeof(Produto), 1, arquivo);
 
-    printf("\n[REGISTRO ENCONTRADO]\n");
-    printf("Titulo: %s\n", f.titulo);
-    printf("Ano: %d\n", f.ano);
-    printf("Nota: %.1f\n", f.nota);
+    printf("\n--- DADOS DO PRODUTO ---\n");
+    printf("Nome : %s\n", p.nome);
+    printf("Código: %d\n", p.codigo);
+    printf("Preço: R$ %.2f\n", p.preco);
 }
